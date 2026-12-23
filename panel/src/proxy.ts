@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import { extractSlug } from '@/lib/tenant'
+import { configSupabasePublica } from '@/lib/supabase/env'
 
 // Rutas accesibles sin sesión iniciada
 const PUBLIC_ROUTES = ['/login', '/register', '/forgot-password', '/reset-password', '/invitacion/']
@@ -12,9 +13,21 @@ export async function proxy(request: NextRequest) {
   // Necesario para refrescar el token de sesión en cada request.
   let response = NextResponse.next({ request })
 
+  // Si falta configuración, decirlo claro en vez de un 500 genérico.
+  let supabaseConfig: { url: string; key: string }
+  try {
+    supabaseConfig = configSupabasePublica()
+  } catch (e) {
+    console.error(e)
+    return new NextResponse(
+      `Kinexo no está configurado: ${e instanceof Error ? e.message : 'faltan variables de Supabase'}`,
+      { status: 503, headers: { 'content-type': 'text/plain; charset=utf-8' } },
+    )
+  }
+
   const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    supabaseConfig.url,
+    supabaseConfig.key,
     {
       cookies: {
         getAll() {

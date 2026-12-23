@@ -51,14 +51,16 @@ panel/
 Crear `.env.local` en `panel/`:
 
 ```env
-NEXT_PUBLIC_SUPABASE_URL=https://<project>.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_...
-SUPABASE_SERVICE_ROLE_KEY=sb_secret_...
+SUPABASE_URL=https://<project>.supabase.co
+SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+SUPABASE_SECRET_KEY=sb_secret_...
 DATABASE_URL=postgresql://postgres.<project>:<password>@aws-0-<region>.pooler.supabase.com:6543/postgres?pgbouncer=true
 DIRECT_URL=postgresql://postgres:<password>@db.<project>.supabase.co:5432/postgres
 ```
 
 > La DB de Supabase en el plan gratuito es IPv6-only. El `DATABASE_URL` del pooler (puerto 6543, `pgbouncer=true`) es el que funciona en runtime. El `DIRECT_URL` se usa solo para migraciones (si tenés acceso IPv6).
+
+> Son los nombres que crea la integración de Supabase en Vercel. También se aceptan los anteriores (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`). Se leen solo en el servidor (`src/lib/supabase/env.ts`); si falta alguna, el sitio responde 503 diciendo cuál.
 
 ## Desarrollo local
 
@@ -93,7 +95,7 @@ Estar logueado no alcanza: `src/lib/acceso.ts` verifica en cada página y en cad
 1. `prisma/sql/2026-12-23-invitaciones.sql`: crea la tabla de invitaciones.
 2. `prisma/sql/2026-12-23-rls.sql`: activa RLS y cierra la API pública. La clave anon viaja en el navegador; sin esto, cualquiera podría leer las tablas con ella.
 
-Además, `SUPABASE_SERVICE_ROLE_KEY` tiene que estar cargada en Vercel: se usa para crear las cuentas de los invitados.
+Además, `SUPABASE_SECRET_KEY` tiene que estar cargada en Vercel: se usa para crear las cuentas de los invitados.
 
 ## Schema y migraciones
 
