@@ -8,6 +8,7 @@ import {
   supabaseClaveSecreta,
   supabaseUrl,
 } from '@/lib/supabase/env'
+import { databaseUrl, NOMBRES_DB_URL } from '@/lib/db-url'
 
 export const dynamic = 'force-dynamic'
 
@@ -36,7 +37,8 @@ export async function GET(request: Request) {
   const chequeos: Chequeo[] = []
   const url = supabaseUrl()
   const clavePublica = supabaseClavePublica()
-  const dbUrl = process.env.DATABASE_URL?.trim()
+  const db = databaseUrl()
+  const dbUrl = db?.url
 
   // 1. Variables
   chequeos.push(
@@ -56,7 +58,7 @@ export async function GET(request: Request) {
   )
 
   if (!dbUrl) {
-    chequeos.push({ nombre: 'Variable DATABASE_URL', ok: false, detalle: 'falta DATABASE_URL' })
+    chequeos.push({ nombre: 'Conexión configurada', ok: false, detalle: `falta ${NOMBRES_DB_URL.join(' o ')}` })
   } else {
     let host = ''
     let puerto = ''
@@ -65,12 +67,12 @@ export async function GET(request: Request) {
       host = u.hostname
       puerto = u.port
     } catch {
-      chequeos.push({ nombre: 'Variable DATABASE_URL', ok: false, detalle: 'no es una URL válida' })
+      chequeos.push({ nombre: `Variable ${db!.variable}`, ok: false, detalle: 'no es una URL válida' })
     }
     if (host) {
       const directa = host.startsWith('db.') && host.endsWith('.supabase.co')
       chequeos.push({
-        nombre: 'Variable DATABASE_URL',
+        nombre: `Variable ${db!.variable}`,
         ok: !directa,
         detalle: directa
           ? `apunta a la conexión directa ${host}:${puerto || '5432'} (solo IPv6, Vercel no llega): usar la del Transaction pooler, aws-…pooler.supabase.com:6543`
@@ -101,7 +103,7 @@ export async function GET(request: Request) {
       chequeos.push({
         nombre: 'Conexión a la base',
         ok: false,
-        detalle: `no conecta (${codigoError(e)}). ¿Base pausada o DATABASE_URL incorrecta?`,
+        detalle: `no conecta (${codigoError(e)}). ¿Base pausada o URL de la base incorrecta?`,
       })
     }
   }

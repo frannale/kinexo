@@ -60,6 +60,8 @@ DIRECT_URL=postgresql://postgres:<password>@db.<project>.supabase.co:5432/postgr
 
 > La DB de Supabase en el plan gratuito es IPv6-only. El `DATABASE_URL` del pooler (puerto 6543, `pgbouncer=true`) es el que funciona en runtime. El `DIRECT_URL` se usa solo para migraciones (si tenés acceso IPv6).
 
+> La base se toma de `POSTGRES_PRISMA_URL` (la crea la integración de Supabase en Vercel, va por el pooler), después `POSTGRES_URL` y por último `DATABASE_URL` (`src/lib/db-url.ts`).
+>
 > Son los nombres que crea la integración de Supabase en Vercel. También se aceptan los anteriores (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`). Se leen solo en el servidor (`src/lib/supabase/env.ts`); si falta alguna, el sitio responde 503 diciendo cuál.
 
 **Centro por defecto (para probar).** En un host sin subdominio el panel no sabe qué centro abrir. En los dominios `*.vercel.app` abre el centro `demo`; se puede elegir otro con `CENTRO_POR_DEFECTO=<slug>`. En cualquier otro dominio sin subdominio muestra una pantalla pidiendo entrar desde la dirección del centro.
