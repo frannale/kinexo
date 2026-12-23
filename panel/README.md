@@ -72,6 +72,29 @@ Accedé como `demo.localhost:3000` para cargar el tenant de prueba.
 
 Para que el subdominio funcione en local, `localhost` ya es reconocido por el proxy — no necesitás editar `/etc/hosts`.
 
+## Acceso, roles e invitaciones
+
+Estar logueado no alcanza: `src/lib/acceso.ts` verifica en cada página y en cada server action que la cuenta pertenezca **al centro del subdominio** y que su rol tenga el permiso necesario. Todas las consultas filtran por `centroId`, también cuando el ID llega desde un formulario.
+
+| Permiso         | Admin | Kinesiólogo | Recepción |
+|-----------------|:-----:|:-----------:|:---------:|
+| `clinico` (tratamientos, evaluaciones, planes, alertas) | ✓ | ✓ | — |
+| `pacientes` (listado, alta, contacto, invitarlos)       | ✓ | ✓ | ✓ |
+| `biblioteca` (ejercicios y lesiones propias)            | ✓ | ✓ | — |
+| `equipo` (invitar y anular invitaciones)                | ✓ | — | — |
+| `configuracion`                                         | ✓ | — | — |
+
+**Invitaciones.** Desde *Equipo* (admin) o desde la ficha de un paciente se genera un link de un solo uso, válido 7 días: `https://<centro>.kinexo.ar/invitacion/<token>`. Quien lo abre crea su cuenta y queda asociado al centro con el rol elegido, o como ese paciente. En la base solo se guarda el hash del token. Generar un link nuevo para un paciente anula el anterior.
+
+**Paciente.** Entra con su cuenta a `/mi-plan`; ya no hay acceso por ID en la URL (`/sesion/<id>` redirige ahí). El equipo clínico tiene una vista previa en `/vista-previa/<pacienteId>` que no guarda nada.
+
+**Para activarlo en Supabase** (una vez, en el SQL Editor):
+
+1. `prisma/sql/2026-12-23-invitaciones.sql`: crea la tabla de invitaciones.
+2. `prisma/sql/2026-12-23-rls.sql`: activa RLS y cierra la API pública. La clave anon viaja en el navegador; sin esto, cualquiera podría leer las tablas con ella.
+
+Además, `SUPABASE_SERVICE_ROLE_KEY` tiene que estar cargada en Vercel: se usa para crear las cuentas de los invitados.
+
 ## Schema y migraciones
 
 Se usa `prisma db push` en lugar de `prisma migrate dev` (Supabase free tier no tiene shadow DB). Para cambios de schema en producción, ejecutar el SQL directamente en el SQL Editor de Supabase y luego regenerar el cliente:

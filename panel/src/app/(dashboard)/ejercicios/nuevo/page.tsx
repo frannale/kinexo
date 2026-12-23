@@ -1,7 +1,10 @@
+import { requireMiembro } from '@/lib/acceso'
 import Header from '@/components/layout/Header'
 import EjercicioForm from './EjercicioForm'
 
-export default function NuevoEjercicioPage() {
+export default async function NuevoEjercicioPage() {
+  await requireMiembro('biblioteca')
+
   return (
     <>
       <Header title="Nuevo ejercicio" subtitle="Agregar a la biblioteca del centro" />

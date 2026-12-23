@@ -1,17 +1,13 @@
 'use server'
 
 import { prisma } from '@/lib/prisma'
-import { getTenant } from '@/lib/tenant'
-import { createClient } from '@/lib/supabase/server'
+import { miembroParaAccion } from '@/lib/acceso'
 import { redirect } from 'next/navigation'
 
 export async function crearPaciente(_prev: { error: string } | null, formData: FormData) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { error: 'No autenticado' }
-
-  const tenant = await getTenant()
-  if (!tenant) return { error: 'Centro no encontrado' }
+  const acceso = await miembroParaAccion('pacientes')
+  if (!acceso.ok) return { error: acceso.error }
+  const { tenant } = acceso
 
   const nombre = (formData.get('nombre') as string).trim()
   const apellido = (formData.get('apellido') as string).trim()

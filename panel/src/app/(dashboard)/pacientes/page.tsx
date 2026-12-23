@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma'
-import { getTenant } from '@/lib/tenant'
+import { requireMiembro } from '@/lib/acceso'
 import Header from '@/components/layout/Header'
 import Link from 'next/link'
 
@@ -8,7 +8,7 @@ export default async function PacientesPage({
 }: {
   searchParams: Promise<{ q?: string }>
 }) {
-  const tenant = await getTenant()
+  const { tenant } = await requireMiembro('pacientes')
   const { q } = await searchParams
 
   const pacientes = tenant

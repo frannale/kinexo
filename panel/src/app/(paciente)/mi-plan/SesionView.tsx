@@ -22,9 +22,10 @@ interface Props {
   pacienteNombre: string
   tratamientoNombre: string
   planId: string
-  pacienteId: string
   ejercicios: Ejercicio[]
   todosLosEjercicios: Ejercicio[]
+  // El equipo del centro ve la pantalla tal cual la ve el paciente, sin guardar nada.
+  vistaPrevia?: boolean
 }
 
 interface RegistroEjercicio {
@@ -76,9 +77,9 @@ export default function SesionView({
   pacienteNombre,
   tratamientoNombre,
   planId,
-  pacienteId,
   ejercicios,
   todosLosEjercicios,
+  vistaPrevia = false,
 }: Props) {
   const esDescanso = ejercicios.length === 0
   const [hacerExtra, setHacerExtra] = useState(false)
@@ -121,10 +122,10 @@ export default function SesionView({
   }
 
   function handleSubmit() {
+    if (vistaPrevia) return
     setError(null)
     startTransition(async () => {
       const result = await guardarSesion(
-        pacienteId,
         planId,
         listaActiva.map((e) => ({
           planEjercicioId: e.planEjercicioId,
@@ -167,7 +168,7 @@ export default function SesionView({
   if (esDescanso && !hacerExtra) {
     return (
       <div className="flex flex-col gap-5">
-        <InstallBanner />
+        {!vistaPrevia && <InstallBanner />}
         <div className="flex flex-col items-center text-center gap-4 py-12">
           <div className="flex h-20 w-20 items-center justify-center rounded-full bg-[#eaf4ff] text-4xl">
             🌟
@@ -374,10 +375,10 @@ export default function SesionView({
 
       <button
         onClick={handleSubmit}
-        disabled={completados === 0 || isPending}
+        disabled={vistaPrevia || completados === 0 || isPending}
         className="w-full rounded-xl bg-[#4a9af4] py-4 text-base font-bold text-white shadow-sm transition-all duration-200 hover:bg-[#1a3050] disabled:opacity-40 disabled:cursor-not-allowed active:scale-[0.98] cursor-pointer"
       >
-        {isPending ? 'Guardando...' : 'Finalizar sesión'}
+        {vistaPrevia ? 'Vista previa: no se guarda' : isPending ? 'Guardando...' : 'Finalizar sesión'}
       </button>
     </div>
   )

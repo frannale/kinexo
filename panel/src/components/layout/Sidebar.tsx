@@ -1,4 +1,5 @@
 import { logout } from '@/app/actions/auth'
+import type { Permiso } from '@/lib/acceso'
 import SidebarItem from './SidebarItem'
 
 // SVG icons
@@ -45,22 +46,37 @@ const icons = {
   ),
 }
 
-const navItems = [
-  { href: '/dashboard',     label: 'Dashboard',     icon: icons.dashboard },
-  { href: '/pacientes',     label: 'Pacientes',     icon: icons.pacientes },
-  { href: '/ejercicios',    label: 'Ejercicios',    icon: icons.ejercicios },
-  { href: '/lesiones',      label: 'Lesiones',      icon: icons.lesiones },
-  { href: '/kinesiologos',  label: 'Kinesiólogos',  icon: icons.kinesiólogos },
-  { href: '/configuracion', label: 'Configuración', icon: icons.configuracion },
+// permiso: null → visible para todo el equipo
+const navItems: { href: string; label: string; icon: React.ReactNode; permiso: Permiso | null }[] = [
+  { href: '/dashboard',     label: 'Dashboard',     icon: icons.dashboard,     permiso: null },
+  { href: '/pacientes',     label: 'Pacientes',     icon: icons.pacientes,     permiso: 'pacientes' },
+  { href: '/ejercicios',    label: 'Ejercicios',    icon: icons.ejercicios,    permiso: 'biblioteca' },
+  { href: '/lesiones',      label: 'Lesiones',      icon: icons.lesiones,      permiso: 'biblioteca' },
+  { href: '/kinesiologos',  label: 'Equipo',        icon: icons.kinesiólogos,  permiso: null },
+  { href: '/configuracion', label: 'Configuración', icon: icons.configuracion, permiso: 'configuracion' },
 ]
+
+const rolLabel: Record<string, string> = {
+  ADMIN_CENTRO:  'Administrador',
+  KINESIOLOGO:   'Kinesiólogo',
+  RECEPCIONISTA: 'Recepción',
+}
 
 interface SidebarProps {
   centroNombre: string
-  userEmail: string
+  usuarioNombre: string
+  usuarioRol: string
+  permisos: readonly Permiso[]
 }
 
-export default function Sidebar({ centroNombre, userEmail }: SidebarProps) {
-  const initials = userEmail.slice(0, 2).toUpperCase()
+export default function Sidebar({ centroNombre, usuarioNombre, usuarioRol, permisos }: SidebarProps) {
+  const initials = usuarioNombre
+    .split(' ')
+    .map((p) => p[0] ?? '')
+    .join('')
+    .slice(0, 2)
+    .toUpperCase()
+  const visibles = navItems.filter((i) => i.permiso === null || permisos.includes(i.permiso))
 
   return (
     <aside className="flex h-full w-64 flex-col border-r border-[#e2e8f0] bg-white">
@@ -76,8 +92,8 @@ export default function Sidebar({ centroNombre, userEmail }: SidebarProps) {
       {/* Nav */}
       <nav className="flex-1 overflow-y-auto px-3 py-4">
         <div className="flex flex-col gap-0.5">
-          {navItems.map((item) => (
-            <SidebarItem key={item.href} {...item} />
+          {visibles.map((item) => (
+            <SidebarItem key={item.href} href={item.href} label={item.label} icon={item.icon} />
           ))}
         </div>
       </nav>
@@ -88,7 +104,10 @@ export default function Sidebar({ centroNombre, userEmail }: SidebarProps) {
           <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-[#eaf4ff] text-xs font-bold text-[#4a9af4]">
             {initials}
           </div>
-          <span className="flex-1 truncate text-xs font-medium text-[#64748b]">{userEmail}</span>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <span className="truncate text-xs font-semibold text-[#334155]">{usuarioNombre}</span>
+            <span className="truncate text-[11px] text-[#94a3b8]">{rolLabel[usuarioRol] ?? usuarioRol}</span>
+          </div>
         </div>
 
         <form action={logout}>

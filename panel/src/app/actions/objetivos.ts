@@ -1,17 +1,20 @@
 'use server'
 
 import { prisma } from '@/lib/prisma'
-import { createClient } from '@/lib/supabase/server'
+import { miembroParaAccion } from '@/lib/acceso'
 import { redirect } from 'next/navigation'
 
 export async function crearObjetivo(_prev: { error: string } | null, formData: FormData) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { error: 'No autenticado' }
+  const acceso = await miembroParaAccion('clinico')
+  if (!acceso.ok) return { error: acceso.error }
 
-  const tratamientoId = formData.get('tratamientoId') as string
-  const pacienteId    = formData.get('pacienteId') as string
-  const str     = (key: string) => (formData.get(key) as string | null)?.trim() || null
+  const tratamiento = await prisma.tratamiento.findFirst({
+    where: { id: formData.get('tratamientoId') as string, centroId: acceso.tenant.centroId },
+    select: { id: true, pacienteId: true },
+  })
+  if (!tratamiento) return { error: 'Tratamiento no encontrado' }
+
+  const str = (key: string) => (formData.get(key) as string | null)?.trim() || null
   const descripcion = str('descripcion') ?? ''
 
   if (!descripcion) return { error: 'La descripción es obligatoria' }
@@ -24,7 +27,7 @@ export async function crearObjetivo(_prev: { error: string } | null, formData: F
   try {
     await prisma.objetivoTratamiento.create({
       data: {
-        tratamientoId,
+        tratamientoId:   tratamiento.id,
         descripcion,
         indicadorNombre: str('indicadorNombre'),
         valorInicial:    parseNum('valorInicial'),
@@ -37,27 +40,28 @@ export async function crearObjetivo(_prev: { error: string } | null, formData: F
     return { error: e instanceof Error ? e.message : 'Error al guardar' }
   }
 
-  redirect(`/pacientes/${pacienteId}/tratamientos/${tratamientoId}`)
+  redirect(`/pacientes/${tratamiento.pacienteId}/tratamientos/${tratamiento.id}`)
 }
 
-export async function actualizarValorObjetivo(
-  objetivoId: string,
-  nuevoValor: number,
-  pacienteId: string,
-  tratamientoId: string,
-) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { error: 'No autenticado' }
+// El destino del redirect sale de la base, no de lo que manda el navegador.
+export async function actualizarValorObjetivo(objetivoId: string, nuevoValor: number) {
+  const acceso = await miembroParaAccion('clinico')
+  if (!acceso.ok) return { error: acceso.error }
+
+  const objetivo = await prisma.objetivoTratamiento.findFirst({
+    where: { id: objetivoId, tratamiento: { centroId: acceso.tenant.centroId } },
+    select: { id: true, tratamiento: { select: { id: true, pacienteId: true } } },
+  })
+  if (!objetivo) return { error: 'Objetivo no encontrado' }
 
   try {
     await prisma.objetivoTratamiento.update({
-      where: { id: objetivoId },
+      where: { id: objetivo.id },
       data: { valorActual: nuevoValor },
     })
   } catch (e: unknown) {
     return { error: e instanceof Error ? e.message : 'Error al actualizar' }
   }
 
-  redirect(`/pacientes/${pacienteId}/tratamientos/${tratamientoId}`)
+  redirect(`/pacientes/${objetivo.tratamiento.pacienteId}/tratamientos/${objetivo.tratamiento.id}`)
 }

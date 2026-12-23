@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { extractSlug } from '@/lib/tenant'
 
 // Rutas accesibles sin sesión iniciada
-const PUBLIC_ROUTES = ['/login', '/register', '/forgot-password', '/reset-password']
+const PUBLIC_ROUTES = ['/login', '/register', '/forgot-password', '/reset-password', '/invitacion/']
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl

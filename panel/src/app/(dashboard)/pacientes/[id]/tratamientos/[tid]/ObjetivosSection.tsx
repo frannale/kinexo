@@ -34,7 +34,7 @@ function ProgressBar({ inicial, actual, objetivo }: { inicial: number; actual: n
   )
 }
 
-function ActualizarValorForm({ objetivo, pacienteId, tratamientoId }: { objetivo: Objetivo; pacienteId: string; tratamientoId: string }) {
+function ActualizarValorForm({ objetivo }: { objetivo: Objetivo }) {
   const [open, setOpen] = useState(false)
   const [value, setValue] = useState(String(objetivo.valorActual ?? ''))
   const [isPending, startTransition] = useTransition()
@@ -44,7 +44,7 @@ function ActualizarValorForm({ objetivo, pacienteId, tratamientoId }: { objetivo
     const num = parseFloat(value)
     if (isNaN(num)) return
     startTransition(async () => {
-      await actualizarValorObjetivo(objetivo.id, num, pacienteId, tratamientoId)
+      await actualizarValorObjetivo(objetivo.id, num)
     })
   }
 
@@ -117,7 +117,7 @@ export default function ObjetivosSection({ tratamientoId, pacienteId, objetivos 
                       actual={obj.valorActual ?? obj.valorInicial}
                       objetivo={obj.valorObjetivo}
                     />
-                    <ActualizarValorForm objetivo={obj} pacienteId={pacienteId} tratamientoId={tratamientoId} />
+                    <ActualizarValorForm objetivo={obj} />
                   </div>
                 )}
               </div>

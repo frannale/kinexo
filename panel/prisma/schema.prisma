@@ -40,6 +40,11 @@ enum NivelDificultadPercibida {
   DIFICIL
 }
 
+enum TipoInvitacion {
+  EQUIPO   // se suma un profesional o recepcionista al centro
+  PACIENTE // el paciente crea su cuenta para entrar a su plan
+}
+
 enum TipoAlerta {
   BAJA_ADHERENCIA
   SIN_ACTIVIDAD
@@ -71,6 +76,7 @@ model Centro {
   ejercicios   Ejercicio[]
   alertas      Alerta[]
   lesiones     Lesion[]
+  invitaciones Invitacion[]
 
   @@map("centros")
 }
@@ -98,6 +104,7 @@ model Usuario {
   tratamientosComoResponsable Tratamiento[]
   evaluaciones                Evaluacion[]
   alertas                     Alerta[]
+  invitacionesCreadas         Invitacion[]
 
   @@unique([centroId, email])
   @@map("usuarios")
@@ -130,6 +137,7 @@ model Paciente {
   tratamientos Tratamiento[]
   sesiones     SesionPaciente[]
   alertas      Alerta[]
+  invitaciones Invitacion[]
 
   @@unique([centroId, documento])
   @@map("pacientes")
@@ -399,4 +407,32 @@ model Lesion {
   tratamientos Tratamiento[]
 
   @@map("lesiones")
+}
+
+// ─────────────────────────────────────────────
+// INVITACION
+// Link de un solo uso para que alguien cree su cuenta en un centro.
+// Solo se guarda el hash del token: el link completo no queda en la base.
+// ─────────────────────────────────────────────
+
+model Invitacion {
+  id          String         @id @default(cuid())
+  centroId    String
+  tipo        TipoInvitacion
+  tokenHash   String         @unique
+  rol         RolUsuario?    // solo para EQUIPO
+  pacienteId  String?        // solo para PACIENTE
+  email       String?        // opcional: a quién se le mandó
+  creadoPorId String
+  expiraEn    DateTime
+  usadaEn     DateTime?
+  revocada    Boolean        @default(false)
+  creadoEn    DateTime       @default(now())
+
+  centro    Centro    @relation(fields: [centroId], references: [id])
+  paciente  Paciente? @relation(fields: [pacienteId], references: [id])
+  creadoPor Usuario   @relation(fields: [creadoPorId], references: [id])
+
+  @@index([centroId, tipo])
+  @@map("invitaciones")
 }
