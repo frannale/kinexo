@@ -2,5 +2,8 @@
   "version": 2,
   "buildCommand": "",
   "outputDirectory": ".",
-  "framework": null
+  "framework": null,
+  "rewrites": [
+    { "source": "/contacto/:origen", "destination": "/contacto.html" }
+  ]
 }
