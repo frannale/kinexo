@@ -9,6 +9,9 @@ const PUBLIC_ROUTES = ['/login', '/register', '/forgot-password', '/reset-passwo
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
 
+  // El chequeo de salud tiene que responder aunque la configuración esté rota.
+  if (pathname === '/api/salud') return NextResponse.next()
+
   // ── 1. Crear cliente Supabase (Edge-compatible, sin Prisma) ──────────────
   // Necesario para refrescar el token de sesión en cada request.
   let response = NextResponse.next({ request })

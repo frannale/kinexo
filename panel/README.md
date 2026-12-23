@@ -64,6 +64,8 @@ DIRECT_URL=postgresql://postgres:<password>@db.<project>.supabase.co:5432/postgr
 
 **Centro por defecto (para probar).** En un host sin subdominio el panel no sabe qué centro abrir. En los dominios `*.vercel.app` abre el centro `demo`; se puede elegir otro con `CENTRO_POR_DEFECTO=<slug>`. En cualquier otro dominio sin subdominio muestra una pantalla pidiendo entrar desde la dirección del centro.
 
+**Chequeo de salud.** Después de cada deploy, abrir `/api/salud`: revisa variables, conexión a la base (y que no sea la directa, que Vercel no alcanza), tabla de invitaciones, login de Supabase, el centro del dominio y que los pacientes no se puedan leer con la clave pública. No muestra claves ni datos. Responde 200 si todo está bien y 503 si algo falla.
+
 ## Desarrollo local
 
 ```bash
