@@ -1,5 +1,7 @@
 import { prisma } from '@/lib/prisma'
 import { notFound } from 'next/navigation'
+import { puede, requireMiembro } from '@/lib/acceso'
+import InvitarPacienteCard from './InvitarPacienteCard'
 import Header from '@/components/layout/Header'
 import Link from 'next/link'
 
@@ -23,18 +25,30 @@ export default async function PacienteDetailPage({
   params: Promise<{ id: string }>
 }) {
   const { id } = await params
+  const { usuario, tenant } = await requireMiembro('pacientes')
+  // Recepción ve datos de contacto, no la información clínica (especificación, 5.4).
+  const veClinico = puede(usuario.rol, 'clinico')
 
-  const paciente = await prisma.paciente.findUnique({
-    where: { id },
+  const paciente = await prisma.paciente.findFirst({
+    where: { id, centroId: tenant.centroId },
     include: {
-      tratamientos: {
+      invitaciones: {
+        where: { usadaEn: null, revocada: false, expiraEn: { gt: new Date() } },
         orderBy: { creadoEn: 'desc' },
-        include: { kinesiologo: { select: { nombre: true, apellido: true } } },
+        take: 1,
+        select: { expiraEn: true },
       },
     },
   })
 
   if (!paciente) notFound()
+  const tratamientos = veClinico
+    ? await prisma.tratamiento.findMany({
+        where: { pacienteId: paciente.id, centroId: tenant.centroId },
+        orderBy: { creadoEn: 'desc' },
+        include: { kinesiologo: { select: { nombre: true, apellido: true } } },
+      })
+    : []
 
   const initials = `${paciente.nombre[0]}${paciente.apellido[0]}`.toUpperCase()
 
@@ -90,7 +104,15 @@ export default async function PacienteDetailPage({
               )}
             </div>
 
-            {paciente.informacionRelevante && (
+            <InvitarPacienteCard
+              pacienteId={paciente.id}
+              pacienteNombre={paciente.nombre}
+              centroNombre={tenant.centroNombre}
+              tieneCuenta={Boolean(paciente.supabaseAuthId)}
+              pendienteHasta={paciente.invitaciones[0]?.expiraEn.toISOString() ?? null}
+            />
+
+            {veClinico && paciente.informacionRelevante && (
               <div className="mt-5 rounded-xl bg-[#f8fbff] p-4">
                 <p className="mb-1 text-xs font-bold text-[#64748b] uppercase tracking-wide">
                   Info relevante
@@ -101,6 +123,7 @@ export default async function PacienteDetailPage({
           </div>
 
           {/* Tratamientos */}
+          {veClinico && (
           <div className="rounded-2xl border border-[#e2e8f0] bg-white shadow-sm lg:col-span-2">
             <div className="flex items-center justify-between border-b border-[#e2e8f0] px-6 py-4">
               <h2 className="text-sm font-bold text-[#1a3050]">Tratamientos</h2>
@@ -112,13 +135,13 @@ export default async function PacienteDetailPage({
               </Link>
             </div>
 
-            {paciente.tratamientos.length === 0 ? (
+            {tratamientos.length === 0 ? (
               <div className="flex h-40 flex-col items-center justify-center text-center">
                 <p className="text-sm text-[#94a3b8]">Sin tratamientos registrados</p>
               </div>
             ) : (
               <div className="divide-y divide-[#f1f5f9]">
-                {paciente.tratamientos.map((t) => (
+                {tratamientos.map((t) => (
                   <Link
                     key={t.id}
                     href={`/pacientes/${paciente.id}/tratamientos/${t.id}`}
@@ -144,6 +167,7 @@ export default async function PacienteDetailPage({
               </div>
             )}
           </div>
+          )}
         </div>
       </main>
     </>

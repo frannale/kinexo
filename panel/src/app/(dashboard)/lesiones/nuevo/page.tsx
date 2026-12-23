@@ -1,7 +1,10 @@
+import { requireMiembro } from '@/lib/acceso'
 import Header from '@/components/layout/Header'
 import LesionForm from './LesionForm'
 
-export default function NuevaLesionPage() {
+export default async function NuevaLesionPage() {
+  await requireMiembro('biblioteca')
+
   return (
     <>
       <Header title="Nueva lesión" subtitle="Agregar al catálogo del centro" />

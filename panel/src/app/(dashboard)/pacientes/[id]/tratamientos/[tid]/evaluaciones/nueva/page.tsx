@@ -1,3 +1,4 @@
+import { requireMiembro } from '@/lib/acceso'
 import { prisma } from '@/lib/prisma'
 import { notFound } from 'next/navigation'
 import Header from '@/components/layout/Header'
@@ -10,9 +11,10 @@ export default async function NuevaEvaluacionPage({
   params: Promise<{ id: string; tid: string }>
 }) {
   const { id: pacienteId, tid } = await params
+  const { tenant } = await requireMiembro('clinico')
 
-  const tratamiento = await prisma.tratamiento.findUnique({
-    where: { id: tid },
+  const tratamiento = await prisma.tratamiento.findFirst({
+    where: { id: tid, pacienteId, centroId: tenant.centroId },
     select: {
       id: true,
       nombre: true,

@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma'
-import { getTenant } from '@/lib/tenant'
+import { puede, requireMiembro } from '@/lib/acceso'
 import Header from '@/components/layout/Header'
 import Link from 'next/link'
 
@@ -31,7 +31,9 @@ function Badge({ label, type }: { label: string; type: 'ok' | 'warn' | 'danger' 
 }
 
 export default async function DashboardPage() {
-  const tenant = await getTenant()
+  const { usuario, tenant } = await requireMiembro()
+  // Recepción ve que el paciente está en tratamiento, pero no de qué.
+  const veClinico = puede(usuario.rol, 'clinico')
 
   const [pacientesCount, alertasCount, tratamientosCount, pacientesRecientes] = tenant
     ? await Promise.all([
@@ -98,7 +100,7 @@ export default async function DashboardPage() {
                           {p.nombre} {p.apellido}
                         </p>
                         <p className="text-xs text-[#94a3b8]">
-                          {tratamiento ? tratamiento.nombre : 'Sin tratamiento activo'}
+                          {tratamiento ? (veClinico ? tratamiento.nombre : 'En tratamiento') : 'Sin tratamiento activo'}
                         </p>
                       </div>
                       <Badge

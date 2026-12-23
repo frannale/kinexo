@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma'
-import { getTenant } from '@/lib/tenant'
+import { puede, requireMiembro } from '@/lib/acceso'
 import Header from '@/components/layout/Header'
+import { InvitarMiembroForm, RevocarInvitacionButton } from './InvitarMiembro'
 
 const rolLabel: Record<string, string> = {
   ADMIN_CENTRO:   'Admin',
@@ -15,14 +16,28 @@ const rolStyle: Record<string, string> = {
 }
 
 export default async function KinesiologosPage() {
-  const tenant = await getTenant()
+  const { usuario, tenant } = await requireMiembro()
+  const gestiona = puede(usuario.rol, 'equipo')
 
-  const usuarios = tenant
-    ? await prisma.usuario.findMany({
-        where: { centroId: tenant.centroId, activo: true },
-        orderBy: { apellido: 'asc' },
-      })
-    : []
+  const [usuarios, pendientes] = await Promise.all([
+    prisma.usuario.findMany({
+      where: { centroId: tenant.centroId, activo: true },
+      orderBy: { apellido: 'asc' },
+    }),
+    gestiona
+      ? prisma.invitacion.findMany({
+          where: {
+            centroId: tenant.centroId,
+            tipo: 'EQUIPO',
+            usadaEn: null,
+            revocada: false,
+            expiraEn: { gt: new Date() },
+          },
+          orderBy: { creadoEn: 'desc' },
+          select: { id: true, rol: true, email: true, expiraEn: true },
+        })
+      : Promise.resolve([]),
+  ])
 
   return (
     <>
@@ -32,15 +47,33 @@ export default async function KinesiologosPage() {
       />
 
       <main className="flex-1 overflow-y-auto bg-[#f6fbff] p-8">
-        <div className="mb-6 flex justify-end">
-          <button
-            disabled
-            className="rounded-xl bg-[#4a9af4] px-4 py-2.5 text-sm font-bold text-white opacity-50 cursor-not-allowed"
-            title="Próximamente"
-          >
-            + Invitar miembro
-          </button>
-        </div>
+        {gestiona && (
+          <div className="mb-6 flex flex-col items-end gap-4">
+            <InvitarMiembroForm />
+
+            {pendientes.length > 0 && (
+              <div className="w-full rounded-2xl border border-[#e2e8f0] bg-white p-4 shadow-sm">
+                <p className="mb-2 text-xs font-bold uppercase tracking-wide text-[#64748b]">
+                  Invitaciones sin usar
+                </p>
+                <ul className="divide-y divide-[#f1f5f9]">
+                  {pendientes.map((inv) => (
+                    <li key={inv.id} className="flex items-center justify-between py-2 text-sm">
+                      <span className="text-[#334155]">
+                        {rolLabel[inv.rol ?? ''] ?? inv.rol}
+                        {inv.email ? ` · ${inv.email}` : ''}
+                        <span className="ml-2 text-xs text-[#94a3b8]">
+                          vence el {inv.expiraEn.toLocaleDateString('es-AR')}
+                        </span>
+                      </span>
+                      <RevocarInvitacionButton id={inv.id} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
 
         <div className="rounded-2xl border border-[#e2e8f0] bg-white shadow-sm overflow-hidden">
           {usuarios.length === 0 ? (

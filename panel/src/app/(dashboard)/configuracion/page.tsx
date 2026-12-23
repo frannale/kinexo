@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma'
-import { getTenant } from '@/lib/tenant'
+import { requireMiembro } from '@/lib/acceso'
 import Header from '@/components/layout/Header'
 
 function Field({ label, value }: { label: string; value: string | null | undefined }) {
@@ -12,7 +12,7 @@ function Field({ label, value }: { label: string; value: string | null | undefin
 }
 
 export default async function ConfiguracionPage() {
-  const tenant = await getTenant()
+  const { tenant } = await requireMiembro('configuracion')
 
   const centro = tenant
     ? await prisma.centro.findUnique({ where: { id: tenant.centroId } })

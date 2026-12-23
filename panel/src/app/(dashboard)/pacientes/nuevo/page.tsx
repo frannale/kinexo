@@ -1,7 +1,10 @@
+import { requireMiembro } from '@/lib/acceso'
 import Header from '@/components/layout/Header'
 import NuevoPacienteForm from './NuevoPacienteForm'
 
-export default function NuevoPacientePage() {
+export default async function NuevoPacientePage() {
+  await requireMiembro('pacientes')
+
   return (
     <>
       <Header title="Nuevo paciente" subtitle="Completar los datos del paciente" />

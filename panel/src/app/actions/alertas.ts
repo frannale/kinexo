@@ -1,16 +1,15 @@
 'use server'
 
 import { prisma } from '@/lib/prisma'
-import { getTenant } from '@/lib/tenant'
-import { createClient } from '@/lib/supabase/server'
+import { miembroParaAccion } from '@/lib/acceso'
 import { revalidatePath } from 'next/cache'
 
 export async function getAlertasNoLeidas() {
-  const tenant = await getTenant()
-  if (!tenant) return []
+  const acceso = await miembroParaAccion('clinico')
+  if (!acceso.ok) return []
 
   return prisma.alerta.findMany({
-    where: { centroId: tenant.centroId, leida: false },
+    where: { centroId: acceso.tenant.centroId, leida: false },
     orderBy: { creadoEn: 'desc' },
     take: 30,
     select: {
@@ -27,24 +26,22 @@ export async function getAlertasNoLeidas() {
 }
 
 export async function marcarAlertaLeida(id: string) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return
+  const acceso = await miembroParaAccion('clinico')
+  if (!acceso.ok) return
 
-  await prisma.alerta.update({ where: { id }, data: { leida: true } })
+  await prisma.alerta.updateMany({
+    where: { id, centroId: acceso.tenant.centroId },
+    data: { leida: true },
+  })
   revalidatePath('/', 'layout')
 }
 
 export async function marcarTodasLeidas() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return
-
-  const tenant = await getTenant()
-  if (!tenant) return
+  const acceso = await miembroParaAccion('clinico')
+  if (!acceso.ok) return
 
   await prisma.alerta.updateMany({
-    where: { centroId: tenant.centroId, leida: false },
+    where: { centroId: acceso.tenant.centroId, leida: false },
     data: { leida: true },
   })
   revalidatePath('/', 'layout')

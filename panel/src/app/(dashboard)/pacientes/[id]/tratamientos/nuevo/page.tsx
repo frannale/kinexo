@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma'
-import { getTenant } from '@/lib/tenant'
+import { requireMiembro } from '@/lib/acceso'
 import { notFound } from 'next/navigation'
 import Header from '@/components/layout/Header'
 import NuevoTratamientoForm from './NuevoTratamientoForm'
@@ -10,10 +10,10 @@ export default async function NuevoTratamientoPage({
   params: Promise<{ id: string }>
 }) {
   const { id } = await params
-  const tenant = await getTenant()
+  const { tenant } = await requireMiembro('clinico')
 
   const [paciente, usuarios, lesiones] = await Promise.all([
-    prisma.paciente.findUnique({ where: { id }, select: { id: true, nombre: true, apellido: true } }),
+    prisma.paciente.findFirst({ where: { id, centroId: tenant.centroId }, select: { id: true, nombre: true, apellido: true } }),
     tenant
       ? prisma.usuario.findMany({
           where: { centroId: tenant.centroId, activo: true },

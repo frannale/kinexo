@@ -1,34 +1,27 @@
 'use server'
 
 import { prisma } from '@/lib/prisma'
-import { getTenant } from '@/lib/tenant'
-import { createClient } from '@/lib/supabase/server'
+import { miembroParaAccion } from '@/lib/acceso'
 import { redirect } from 'next/navigation'
 
 export async function crearEvaluacion(_prev: { error: string } | null, formData: FormData) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { error: 'No autenticado' }
+  const acceso = await miembroParaAccion('clinico')
+  if (!acceso.ok) return { error: acceso.error }
+  const { usuario, tenant } = acceso
 
-  const tenant = await getTenant()
-  if (!tenant) return { error: 'Centro no encontrado' }
-
-  const usuario = await prisma.usuario.findFirst({
-    where: { supabaseAuthId: user.id, centroId: tenant.centroId },
-    select: { id: true },
+  const tratamiento = await prisma.tratamiento.findFirst({
+    where: { id: formData.get('tratamientoId') as string, centroId: tenant.centroId },
+    select: { id: true, pacienteId: true },
   })
-  if (!usuario) return { error: 'Usuario no encontrado' }
+  if (!tratamiento) return { error: 'Tratamiento no encontrado' }
 
-  const tratamientoId = formData.get('tratamientoId') as string
-  const pacienteId    = formData.get('pacienteId') as string
   const nivelDolorRaw = formData.get('nivelDolor') as string
-
   const str = (key: string) => (formData.get(key) as string | null)?.trim() || null
 
   try {
     await prisma.evaluacion.create({
       data: {
-        tratamientoId,
+        tratamientoId: tratamiento.id,
         kinesiologoId: usuario.id,
         nivelDolor:    nivelDolorRaw ? parseInt(nivelDolorRaw) : null,
         zonaCorporal:  str('zonaCorporal'),
@@ -46,5 +39,5 @@ export async function crearEvaluacion(_prev: { error: string } | null, formData:
     return { error: e instanceof Error ? e.message : 'Error al guardar' }
   }
 
-  redirect(`/pacientes/${pacienteId}/tratamientos/${tratamientoId}`)
+  redirect(`/pacientes/${tratamiento.pacienteId}/tratamientos/${tratamiento.id}`)
 }

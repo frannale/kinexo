@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma'
-import { getTenant } from '@/lib/tenant'
+import { requireMiembro } from '@/lib/acceso'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import Header from '@/components/layout/Header'
@@ -21,11 +21,11 @@ export default async function TratamientoPage({
   params: Promise<{ id: string; tid: string }>
 }) {
   const { id: pacienteId, tid } = await params
-  const tenant = await getTenant()
+  const { tenant } = await requireMiembro('clinico')
 
   const [tratamiento, ejerciciosLibrary] = await Promise.all([
-    prisma.tratamiento.findUnique({
-      where: { id: tid },
+    prisma.tratamiento.findFirst({
+      where: { id: tid, pacienteId, centroId: tenant.centroId },
       include: {
         paciente: { select: { id: true, nombre: true, apellido: true } },
         kinesiologo: { select: { nombre: true, apellido: true } },
@@ -104,7 +104,7 @@ export default async function TratamientoPage({
           </Link>
           {plan && (
             <Link
-              href={`/sesion/${pacienteId}`}
+              href={`/vista-previa/${pacienteId}`}
               target="_blank"
               className="ml-auto rounded-xl border border-[#4a9af4] px-3 py-1.5 text-xs font-bold text-[#4a9af4] transition hover:bg-[#eaf4ff]"
             >
