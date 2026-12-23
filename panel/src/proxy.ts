@@ -69,6 +69,12 @@ export async function proxy(request: NextRequest) {
 
   // Centro no encontrado o inactivo → 404
   if (error || !centro) {
+    // PGRST116 = no hay ningún centro activo con ese slug. Otro código suele
+    // ser la base pausada, una clave inválida o falta de permiso (RLS).
+    console.error(
+      `[proxy] centro "${slug}" no disponible`,
+      error ? { code: error.code, message: error.message, details: error.details } : 'sin datos',
+    )
     return NextResponse.rewrite(new URL('/not-found', request.url))
   }
 
