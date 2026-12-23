@@ -62,6 +62,8 @@ DIRECT_URL=postgresql://postgres:<password>@db.<project>.supabase.co:5432/postgr
 
 > Son los nombres que crea la integración de Supabase en Vercel. También se aceptan los anteriores (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`). Se leen solo en el servidor (`src/lib/supabase/env.ts`); si falta alguna, el sitio responde 503 diciendo cuál.
 
+**Centro por defecto (para probar).** En un host sin subdominio el panel no sabe qué centro abrir. En los dominios `*.vercel.app` abre el centro `demo`; se puede elegir otro con `CENTRO_POR_DEFECTO=<slug>`. En cualquier otro dominio sin subdominio muestra una pantalla pidiendo entrar desde la dirección del centro.
+
 ## Desarrollo local
 
 ```bash

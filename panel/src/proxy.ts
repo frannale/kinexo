@@ -50,11 +50,12 @@ export async function proxy(request: NextRequest) {
 
   // ── 2. Resolver tenant por subdominio ────────────────────────────────────
   const host = request.headers.get('host') ?? ''
-  const slug = extractSlug(host)
+  const slug = extractSlug(host) ?? centroPorDefecto(host)
 
-  // Sin subdominio → es el dominio raíz, dejamos pasar (p. ej. la landing)
+  // Sin subdominio ni centro por defecto: el panel no sabe qué centro mostrar.
   if (!slug) {
-    return response
+    if (pathname === '/sin-centro') return response
+    return NextResponse.rewrite(new URL('/sin-centro', request.url))
   }
 
   // Consultar el centro por slug usando el cliente Supabase (funciona en Edge)
@@ -92,6 +93,18 @@ export async function proxy(request: NextRequest) {
   response.headers.set('x-centro-nombre', centro.nombre)
 
   return response
+}
+
+// Para probar sin dominio propio: en un host sin subdominio (p. ej.
+// kinexo-admin.vercel.app) se abre el centro de CENTRO_POR_DEFECTO.
+// En los dominios *.vercel.app, si la variable no está, se usa "demo".
+// Con un dominio propio (centro.kinexo.ar) no se usa.
+function centroPorDefecto(host: string): string | null {
+  const configurado = process.env.CENTRO_POR_DEFECTO?.trim()
+  if (configurado) return configurado
+  const hostname = host.split(':')[0]
+  if (hostname.endsWith('.vercel.app')) return 'demo'
+  return null
 }
 
 export const config = {
