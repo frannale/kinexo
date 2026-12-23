@@ -36,14 +36,3 @@ ALTER TABLE "invitaciones" ADD CONSTRAINT "invitaciones_pacienteId_fkey" FOREIGN
 
 -- AddForeignKey
 ALTER TABLE "invitaciones" ADD CONSTRAINT "invitaciones_creadoPorId_fkey" FOREIGN KEY ("creadoPorId") REFERENCES "usuarios"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-┌─────────────────────────────────────────────────────────┐
-│  Update available 7.9.1 -> 8.0.1                        │
-│                                                         │
-│  This is a major update - please follow the guide at    │
-│  https://pris.ly/d/major-version-upgrade                │
-│                                                         │
-│  Run the following to update                            │
-│    npm i --save-dev prisma@latest                       │
-│    npm i @prisma/client@latest                          │
-└─────────────────────────────────────────────────────────┘
-
