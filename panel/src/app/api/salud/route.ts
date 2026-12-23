@@ -30,7 +30,11 @@ function codigoError(e: unknown): string {
   if (e instanceof Error && e.message === 'TIMEOUT') return 'no respondió a tiempo'
   if (e instanceof TypeError) return 'no se pudo conectar'
   const code = (e as { code?: string })?.code
-  return code ? `error ${code}` : 'error desconocido'
+  // Mensaje corto y sin URLs, para no exponer datos de conexión.
+  const msg = e instanceof Error
+    ? e.message.replace(/\w+:\/\/\S+/g, '[url]').replace(/\s+/g, ' ').trim().slice(-160)
+    : ''
+  return [code && `error ${code}`, msg].filter(Boolean).join(': ') || 'error desconocido'
 }
 
 export async function GET(request: Request) {
