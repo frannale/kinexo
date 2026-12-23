@@ -6,21 +6,20 @@
 -- así que lo único que tiene que quedar abierto es leer el centro por su
 -- subdominio, que hace src/proxy.ts.
 --
--- Correr una vez en el SQL Editor de Supabase. Se puede volver a correr.
+-- Correr en el SQL Editor de Supabase. Se puede volver a correr, y conviene
+-- hacerlo después de cada cambio de schema.
 
+-- Todas las tablas del esquema public, incluidas las que agregue Prisma
+-- (tablas intermedias de relaciones, etc.). Volver a correr tras cada migración.
 do $$
 declare t text;
 begin
-  foreach t in array array[
-    'centros','usuarios','pacientes','tratamientos','evaluaciones',
-    'objetivos_tratamiento','ejercicios','planes','plan_ejercicios',
-    'sesiones_paciente','registros_ejercicio','alertas','lesiones',
-    'invitaciones','_LesionToTratamiento'
-  ] loop
-    if to_regclass(format('public.%I', t)) is not null then
-      execute format('alter table public.%I enable row level security', t);
-      execute format('revoke all on public.%I from anon, authenticated', t);
-    end if;
+  for t in
+    select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public' and c.relkind = 'r'
+  loop
+    execute format('alter table public.%I enable row level security', t);
+    execute format('revoke all on public.%I from anon, authenticated', t);
   end loop;
 end $$;
 
