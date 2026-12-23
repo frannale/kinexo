@@ -73,10 +73,10 @@ export async function GET(request: Request) {
         nombre: 'Variable DATABASE_URL',
         ok: !directa,
         detalle: directa
-          ? 'apunta a la conexión directa (solo IPv6, Vercel no llega): usar la del Transaction pooler, puerto 6543'
+          ? `apunta a la conexión directa ${host}:${puerto || '5432'} (solo IPv6, Vercel no llega): usar la del Transaction pooler, aws-…pooler.supabase.com:6543`
           : host.includes('pooler.supabase.com') && puerto !== '6543'
-            ? 'usa el pooler pero no el puerto 6543 (Transaction pooler)'
-            : 'cargada',
+            ? `usa el pooler pero no el puerto 6543 (${host}:${puerto})`
+            : `cargada (${host}:${puerto || '5432'})`,
         aviso: !directa && host.includes('pooler.supabase.com') && puerto !== '6543',
       })
     }
@@ -172,8 +172,13 @@ export async function GET(request: Request) {
   }
 
   const ok = chequeos.every((c) => c.ok)
+  // Qué versión está respondiendo: las variables se fijan al crear cada deploy.
+  const deploy = {
+    commit: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? null,
+    entorno: process.env.VERCEL_ENV ?? null,
+  }
   return Response.json(
-    { ok, chequeos },
+    { ok, deploy, chequeos },
     { status: ok ? 200 : 503, headers: { 'cache-control': 'no-store' } },
   )
 }
